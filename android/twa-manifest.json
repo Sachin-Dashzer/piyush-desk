@@ -1,0 +1,40 @@
+{
+  "packageId": "com.phmgindia.piyushdesk",
+  "host": "piyush-desk.vercel.app",
+  "name": "Piyush Desk",
+  "launcherName": "Piyush Desk",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#0C3B2E",
+  "themeColorDark": "#0A1F18",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#18211D",
+  "navigationDividerColor": "#DCE4DF",
+  "navigationDividerColorDark": "#2A3631",
+  "backgroundColor": "#F2F5F3",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://piyush-desk.vercel.app/icon-512.png",
+  "maskableIconUrl": "https://piyush-desk.vercel.app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "desk"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://piyush-desk.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://piyush-desk.vercel.app/",
+  "minSdkVersion": 24,
+  "fingerprints": []
+}
