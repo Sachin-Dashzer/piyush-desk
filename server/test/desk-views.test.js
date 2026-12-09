@@ -60,7 +60,7 @@ function renderAll() {
   E.push({id:"e1",title:"KST hearing",date:T,time:"11:00",type:"Hearing",area:"EPC",where:"Bulandshahr",notes:""});
 
   const threw=[],html={};
-  const views={vToday,vMe,vBlocks,vCal,vPipe,vGlance};
+  const views={vToday,vMe,vBlocks,vCal,vPipe,vGlance,vDues};
   /* Glance: every lens renders */
   const gl={};for(const k of ["calls","efforts","hold","tasks","money"]){glO=k;try{gl[k]=vGlance()}catch(e){threw.push("glance "+k+": "+e.message)}}glO="calls";
   for(const k in views){try{html[k]=views[k]()}catch(e){threw.push(k+": "+e.message)}}
@@ -186,14 +186,14 @@ test("Money still splits by direction", () => {
   assert.equal(R.out, 37000, "to pay out: out:true 25,000 plus the older “Pay ₹12,000” title");
 });
 
-test("Piyush Desk has five nav screens (plus Glance in the top bar), each with a title and a plain explanation", () => {
-  assert.equal(JSON.stringify(R.tabs), JSON.stringify(["today", "me", "blocks", "calendar", "pipe"]));
+test("Piyush Desk has six nav screens (plus Glance in the top bar), each with a title and a plain explanation", () => {
+  assert.equal(JSON.stringify(R.tabs), JSON.stringify(["today", "me", "blocks", "calendar", "pipe", "dues"]));
   const names = R.tabs.map((t) => R.page[t][0]);
-  assert.equal(JSON.stringify(names), JSON.stringify(["Today", "Me", "Tasks", "Calendar", "Knowledge"]));
+  assert.equal(JSON.stringify(names), JSON.stringify(["Today", "Me", "Tasks", "Calendar", "Knowledge", "Due dates"]));
   for (const t of R.tabs) assert.ok(R.page[t][1].length > 20 && R.page[t][2].length > 40, t + " needs a line and a tip");
   const body = fs.readFileSync(new URL("../../client/public/legacy/desk-body.html", import.meta.url), "utf8");
   const navTabs = [...body.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
-  assert.equal(JSON.stringify(navTabs), JSON.stringify(R.tabs), "the navigation lists the five screens in order");
+  assert.equal(JSON.stringify(navTabs), JSON.stringify(R.tabs), "the navigation lists the six screens in order");
   for (const gone of ["people", "money", "setup"]) assert.ok(!body.includes('id="v-' + gone + '"'), gone + " screen is back");
 });
 
@@ -203,7 +203,7 @@ test("Glance opens from the top bar, and every lens renders with links only to s
   assert.match(body, /id="v-glance"/, "Glance section is missing");
   for (const k of ["calls", "efforts", "hold", "tasks", "money"]) {
     assert.ok(R.gl[k] && R.gl[k].length > 50, k + " lens is empty");
-    for (const m of R.gl[k].matchAll(/data-tab="(w+)"/g)) assert.ok(["today", "me", "blocks", "calendar", "pipe"].includes(m[1]), k + " links to removed screen " + m[1]);
+    for (const m of R.gl[k].matchAll(/data-tab="(w+)"/g)) assert.ok(["today", "me", "blocks", "calendar", "pipe", "dues"].includes(m[1]), k + " links to removed screen " + m[1]);
   }
   assert.match(R.gl.money, /Explore/, "money lens lost the recoveries");
   assert.match(R.gl.calls, /data-gl="calls" aria-pressed="true"/, "calls lens is the default");

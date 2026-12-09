@@ -694,16 +694,15 @@ function dueRow(x){
 }
 function vDues(){
   const end=addD(T,DUEWIN);
-  const mine=M.filter(m=>open(m)&&m.date&&m.date>=T&&m.date<=end).map(m=>({date:m.date,t:m.title,m}));
+  const mine=M.filter(m=>open(m)&&!isMoney(m)&&m.date&&m.date>=T&&m.date<=end).map(m=>({date:m.date,t:m.title,m}));
   const rows=[...dueDates(DUEWIN),...mine].sort((a,b)=>a.date.localeCompare(b.date)||String(a.t).localeCompare(String(b.t)));
   if(!rows.length)return `<div class="empty">Nothing due in the next ${DUEWIN} days.</div>`;
-  return `<p class="hint" style="margin:0 2px 10px">The next ${DUEWIN} days: statutory dates with your own dated tasks mixed in. Tap a statutory date to put it on the desk as a task. Check for an extension before you file.</p>`
-   +[...by(rows,x=>x.date.slice(0,7))].map(([mo,xs])=>`<div class="tsec"><div class="tsh"><span>${esc(parse(mo+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"}))}</span><i>${xs.length}</i></div>
+  return [...by(rows,x=>x.date.slice(0,7))].map(([mo,xs])=>`<div class="tsec"><div class="tsh"><span>${esc(parse(mo+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"}))}</span><i>${xs.length}</i></div>
    ${[...by(xs,x=>x.date)].map(([d,y])=>`<div class="pdh">${esc(fmtW(d))}${d===T?" · today":""}</div>${y.map(dueRow).join("")}`).join("")}</div>`).join("");
 }
 function vPipe(){
-  const sub=[["week","This week"],["dues","Due dates"],["network","Network"]];
-  const body=gsub==="dues"?vDues():gsub==="network"?vNetwork():weekBody();
+  const sub=[["week","This week"],["network","Network"]];
+  const body=gsub==="network"?vNetwork():weekBody();
   return `<div class="seg gsub" style="margin-bottom:12px">${sub.map(([k,l])=>`<button data-gsub="${k}" aria-pressed="${gsub===k}">${l}</button>`).join("")}</div>${body}`;
 }
 /* ===== Network: events to attend, people and places to meet ===== */
@@ -1057,7 +1056,7 @@ function vCal(){
    ordered by how often he comes here: people, wording, areas, then what the desk holds. */
 /* Piyush Desk shows five screens. Each has a plain title, one line on what it is for, and a
    one-time tip for a first-time user ("Got it" hides it for good on this device). */
-const TABS=["today","me","blocks","calendar","pipe"];
+const TABS=["today","me","blocks","calendar","pipe","dues"];
 /* Glance is a screen too, opened from the Glance button in the top bar rather than the five-tab nav */
 const VIEWS=[...TABS,"glance"];
 const PAGE={
@@ -1066,6 +1065,7 @@ const PAGE={
  blocks:["Tasks","Your clients and businesses, most urgent first. Open one to see every task in it.","Each card is a client or business. Tap it to open, or use Full view for everything. Search finds any task by name, person or code (like T31)."],
  calendar:["Calendar","Hearings, meetings, reminders and due dates, day by day.","Tap a day to see what is on it. The Tasks, Money and Meetings buttons show only that kind; tap again to show everything."],
  pipe:["Knowledge","Weekly goals, the statutory due dates coming up, and your network.","Set three big goals for the week and tick them off. Due dates lists what is coming – tap one to put it on the desk as a task."],
+ dues:["Due dates","Every statutory filing date for the next 120 days, with your own dated tasks mixed in.","Tap + Task on a statutory date to put it on the desk as a task, with its date already set. Check for an extension before you file – this is the standard calendar."],
  glance:["Glance","Your whole day on one screen: calls, effort, on hold, team and money.","Pick a lens at the top. Tick or open a task right here, or tap a day, area or person to jump to where that work lives."]};
 let tipsOff=new Set();try{tipsOff=new Set(JSON.parse(localStorage.getItem("pd.tips")||"[]"))}catch(e){}
 function pageHead(){
@@ -1085,7 +1085,7 @@ function render(){
    const hg=$("#hglance");if(hg)hg.setAttribute("aria-pressed",tab==="glance")}
   for(const v of VIEWS)$("#v-"+v).hidden=v!==tab;
   pageHead();
-  $("#v-"+tab).innerHTML={pipe:vPipe,today:vToday,blocks:vBlocks,me:vMe,calendar:vCal,glance:vGlance}[tab]();
+  $("#v-"+tab).innerHTML={pipe:vPipe,today:vToday,blocks:vBlocks,me:vMe,calendar:vCal,glance:vGlance,dues:vDues}[tab]();
   if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#review")))renderReview();
   renderSel();
 }
