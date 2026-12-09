@@ -694,7 +694,7 @@ function dueRow(x){
 }
 function vDues(){
   const end=addD(T,DUEWIN);
-  const mine=M.filter(m=>open(m)&&!isMoney(m)&&m.date&&m.date>=T&&m.date<=end).map(m=>({date:m.date,t:m.title,m}));
+  const mine=M.filter(m=>open(m)&&m.date&&m.date>=T&&m.date<=end).map(m=>({date:m.date,t:m.title,m}));
   const rows=[...dueDates(DUEWIN),...mine].sort((a,b)=>a.date.localeCompare(b.date)||String(a.t).localeCompare(String(b.t)));
   if(!rows.length)return `<div class="empty">Nothing due in the next ${DUEWIN} days.</div>`;
   return [...by(rows,x=>x.date.slice(0,7))].map(([mo,xs])=>`<div class="tsec"><div class="tsh"><span>${esc(parse(mo+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"}))}</span><i>${xs.length}</i></div>

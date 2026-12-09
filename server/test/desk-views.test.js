@@ -128,10 +128,10 @@ test("Do first is his own work only; the team has its own block underneath", () 
   assert.match(teamBlock(R.slices.pending), /26AS reconciliation/, "All-time's team block must stay the whole list");
 });
 
-test("Money tasks live on the Calendar and Glance's money lens, nowhere else", () => {
+test("Money tasks live on the Calendar, Glance's money lens and Due dates, nowhere else", () => {
   const money = ["Recover from Explore", "Pay Himanshu", "Pay ₹12,000"];
   for (const [k, h] of Object.entries(R.html))
-    if (k !== "vCal" && k !== "vGlance") for (const t of money) assert.ok(!h.includes(t), t + " shows on " + k);
+    if (k !== "vCal" && k !== "vGlance" && k !== "vDues") for (const t of money) assert.ok(!h.includes(t), t + " shows on " + k);
   for (const [f, h] of Object.entries(R.slices)) for (const t of money) assert.ok(!h.includes(t), t + " shows in Today · " + f);
   assert.match(R.html.vCal, /Explore/, "the Calendar no longer carries the day's money");
 });
