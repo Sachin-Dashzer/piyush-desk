@@ -15,7 +15,7 @@ Built from the Ankit Desk code with the same task, WhatsApp and assistant logic.
   - Money entries: still added from + Add › Money, shown on the Calendar and the client's card.
   - Settings that lived in Setup use their defaults: the team list, message wording and reminder cadence. Team numbers are added from the call button on a task (or the task's Contact's mobile field); the owner's number comes from `OWNER_PHONE`.
 - **New design:** sidebar on desktop, bottom bar on phones, a page title with a one-line explanation and a first-time tip on every screen, Figtree type, green theme. Business context in the AI prompts (areas, clients, team roles) is still Ankit's – edit `server/src/lib/assistant/prompts.js` and the `prompt()` / `suggestHandover()` text in `client/public/legacy/desk.js` for Piyush's own clients.
-- **Separate install:** default database `piyushdesk`, Android package `com.phmgindia.piyushdesk`, host placeholder `piyush-desk.vercel.app` in `android/` – change it to the real address before building the APK.
+- **Separate install:** default database `piyushdesk`, Android package `com.phmgindia.piyushdesk`, host `piyush-desk.vercel.app` in `android/twa-manifest.json` – the live address the APK opens.
 
 ## What's inside
 
@@ -77,14 +77,15 @@ Desk installs from the browser – no app store, no second app to keep in step. 
 
 For it to open **without a browser address bar**, the site must publish the app’s signing key:
 
-1. Set `TWA_FINGERPRINT` (and `TWA_PACKAGE=com.phmgindia.piyushdesk`) in the server environment – on Vercel: Project → Settings → Environment Variables.
+1. Set `TWA_FINGERPRINT` (and `TWA_PACKAGE=com.phmgindia.piyushdesk`) in the server environment – on Vercel: Project → Settings → Environment Variables. The current key’s value is in `android/twa-manifest.json` under `fingerprints`:
+   `5B:A1:E1:0B:4B:8F:CF:03:91:15:0D:99:9C:D5:78:8A:F2:EE:52:7D:C0:CA:26:EC:A8:A2:E5:E3:C1:16:CC:DD`
 2. Redeploy, then check `curl https://<your-host>/.well-known/assetlinks.json` returns the fingerprint.
 3. Reinstall the APK. Android verifies the link on first launch.
 
 Rebuild after changing the address, name or version in `android/twa-manifest.json`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File androiduild-apk.ps1
+powershell -ExecutionPolicy Bypass -File android\build-apk.ps1
 ```
 
 `android/android.keystore` signs the app and is **not** in git. Keep it: Android only accepts updates signed with the same key. For the Play Store, make a fresh key with a real password – the bundled one is for sideloading.

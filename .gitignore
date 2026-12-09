@@ -8,6 +8,8 @@ android/*.aab
 android/*.keystore
 android/*.keystore.txt
 android/app/build/
+android/build/
+android/*.idsig
 android/.gradle/
 
 # Holds the firm's client list inline: names, PANs, GSTINs, mobiles, emails.

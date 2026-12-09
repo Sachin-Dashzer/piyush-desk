@@ -512,113 +512,105 @@ const meLists=()=>{const all=W().filter(m=>open(m)&&!isTeam(m)&&!isGrowth(m)&&!i
 /* Tasks – the team's work: who is due a chase, what has not gone out, and each person's three counts. */
 /* Money – the Money page's own blocks, so the same figures read the same way in both places.
    No Overdue section: mSec already sorts late first and every row carries its own red date. */
-/* ===== Growth: weekly Big 3, scorecard, content calendar, BizFin360 launch, products, pipeline ===== */
-let P=[],gsub="week";
+/* ===== Knowledge: weekly Big 3, scorecard, statutory due dates, network ===== */
+let gsub="week";
 const isGrowth=m=>/^growth$/i.test(String(m.area||"").trim());
-const BRANDS=["Piyush","PHMG","BizFin360"],CHANNELS=["LinkedIn","Instagram","YouTube","WhatsApp","Google profile","Webinar"],PSTAT=["Idea","Draft","Ready","Posted"];
 const wkKey=d=>{const x=parse(d||T);const day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return iso(x)}; /* Monday of the week */
-const DEF_RHYTHM=[{wd:1,brand:"Piyush",ch:"LinkedIn",pillar:"GST & litigation insight"},{wd:3,brand:"PHMG",ch:"Instagram",pillar:"60-second tax tip (reel)"},{wd:4,brand:"BizFin360",ch:"LinkedIn",pillar:"Funding & MSME explainer"},{wd:6,brand:"Piyush",ch:"LinkedIn",pillar:"Case lesson / founder story"}];
-const DEF_TARGETS={posts:4,leads:5,meetings:2,proposals:1,won:0};
-const PILLARS={Piyush:["GST & litigation insight","Case lesson / founder story","Search & seizure rights","Video explainer"],PHMG:["60-second tax tip (reel)","Compliance deadline","Client success (anonymised)"],BizFin360:["Funding & MSME explainer","Startup kit","Government schemes","Launch series"]};
-const DEF_PRODUCTS=[
- {n:"Debt syndication",d:"CC/OD limits, project funding, large housing loans – bank DSA",price:"Commission",st:"Live",next:"One-page service sheet + banker list"},
- {n:"Startup kit",d:"Schemes, subsidies, incubation, SHA and investor guidance for student and early founders",price:"₹10–15K",st:"Building",next:"Fix kit contents and landing page; first E-cell meeting"},
- {n:"CA Firm OS",d:"Practice-management software for CA firms (PHMG CRM)",price:"Subscription",st:"Building",next:"Finish PHMG pilot; record a demo video"},
- {n:"MSME dashboards (MIS-as-a-service)",d:"Custom MIS and dashboards for existing clients – recurring",price:"Monthly",st:"Idea",next:"Package Ryan MIS as the demo"},
- {n:"GST health check",d:"Due-diligence beyond GSTIN status – 1% cash rule, 180-day rule, ASMT-10 risks",price:"Per report",st:"Idea",next:"Write the rule list from our own cases"}];
+const DEF_TARGETS={leads:5,meetings:2,proposals:1,won:0};
 const big3=()=>{const b=CFG.big3||{};return b.week===wkKey(T)?b.items||[]:[]};
 const score=()=>((CFG.score||{})[wkKey(T)])||{};
 const targets=()=>Object.assign({},DEF_TARGETS,CFG.targets||{});
-const postsWeek=()=>P.filter(p=>p.status==="Posted"&&p.date&&wkKey(p.date)===wkKey(T)).length;
 let b3edit=false;
 function big3Block(inGrowth){
   const it=big3(),done=it.filter(x=>x.done).length,ed=inGrowth&&(b3edit||!it.length);
   const head=`<div class="tsh"><span>Big 3 – growth moves this week</span><i>${it.length?done+"/"+it.length:""}</i></div>`;
   if(ed) return `<div class="tsec g3">${head}<p class="hint" style="margin:0 2px 8px">The three moves that would make this week a growth week. One line each.</p>
-   <div style="display:flex;flex-direction:column;gap:6px">${[0,1,2].map(i=>`<input data-b3t="${i}" value="${esc((it[i]||{}).t||"")}" placeholder="${["e.g. Approve BizFin360 launch plan and owners","e.g. Write and schedule 4 posts","e.g. Send Patel Group proposal"][i]}">`).join("")}
+   <div style="display:flex;flex-direction:column;gap:6px">${[0,1,2].map(i=>`<input data-b3t="${i}" value="${esc((it[i]||{}).t||"")}" placeholder="${["e.g. Fix the Startup Kit price and one-pager","e.g. Meet two bankers for debt syndication","e.g. Send Patel Group proposal"][i]}">`).join("")}
    <div class="bar" style="margin:2px 0 0"><button class="btn sm" id="b3save">Save</button>${it.length?`<button class="btn ghost sm" data-b3e="0">Cancel</button>`:""}</div></div></div>`;
   if(!it.length) return "";
   return `<div class="tsec g3">${head}${it.map((x,i)=>`<label class="b3"><input type="checkbox" data-b3="${i}" ${x.done?"checked":""}><span style="${x.done?"text-decoration:line-through;color:var(--muted)":""}">${esc(x.t)}</span></label>`).join("")}
    ${inGrowth?`<button class="lat" data-b3e="1">Change Big 3</button>`:`<button class="lat" data-gonetb3="1">Open Knowledge ›</button>`}</div>`;
 }
 function scoreBlock(){
-  const s=score(),t=targets(),posts=postsWeek();
+  const s=score(),t=targets();
   const row=(k,l,v,auto)=>`<div class="sc1"><span>${l}</span><b class="${t[k]&&v>=t[k]?"ok":""}">${v}<small>/${t[k]}</small></b>${auto?`<small class="hint" style="width:62px;text-align:center">auto</small>`:`<span class="scb"><button data-sc="${k}|-1" aria-label="Less">–</button><button data-sc="${k}|1" aria-label="More">+</button></span>`}</div>`;
-  return `<div class="tsec"><div class="tsh"><span>Weekly numbers</span><i></i></div><p class="hint" style="margin:0 2px 6px">Tap + as it happens. Posts count themselves when marked Posted.</p>
-   ${row("posts","Posts published",posts,1)}${row("leads","New conversations",s.leads||0)}${row("meetings","Meetings held",s.meetings||0)}${row("proposals","Proposals sent",s.proposals||0)}${row("won","Work won",s.won||0)}</div>`;
+  return `<div class="tsec"><div class="tsh"><span>Weekly numbers</span><i></i></div><p class="hint" style="margin:0 2px 6px">Tap + as it happens.</p>
+   ${row("leads","New conversations",s.leads||0)}${row("meetings","Meetings held",s.meetings||0)}${row("proposals","Proposals sent",s.proposals||0)}${row("won","Work won",s.won||0)}</div>`;
 }
 const gcalBlock=(wd,h1,h2,t)=>{let k=(wd-parse(T).getDay()+7)%7;const d=addD(T,k);return gcal(t,"Protected growth time – from Piyush Desk",d,h1)+"&recur=RRULE:FREQ%3DWEEKLY"};
-function postRow(p){const st=PSTAT.indexOf(p.status||"Idea");const nx=PSTAT[Math.min(3,st+1)];const lt=p.date&&p.date<T&&p.status!=="Posted";
-  return `<div class="pr ${p.status==="Posted"?"done":""}"><span class="pb ${esc((p.brand||"").toLowerCase())}">${esc(p.brand||"")}</span><button class="mb" data-post="${esc(p.id)}"><b>${esc(p.title||p.pillar||"Post idea")}</b><span class="hint"> ${esc(p.channel||"")}${p.pillar&&p.title?" · "+esc(p.pillar):""}${p.owner&&p.owner!=="Piyush"?" · "+esc(p.owner):""}</span>${lt?`<span class="ch2 l">late</span>`:""}</button><button class="pst s${st}" data-pnext="${esc(p.id)}" title="${p.status==="Posted"?"Posted":"Mark "+nx}">${esc(p.status||"Idea")}</button></div>`}
-function vContent(){
-  const from=wkKey(T),to=addD(from,27);const cur=P.filter(p=>p.date>=from&&p.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
-  const back=P.filter(p=>!p.date||p.date<from).filter(p=>p.status!=="Posted");
-  const weeks=[0,7,14,21].map(o=>addD(from,o));
-  const rh=CFG.rhythm||DEF_RHYTHM;
-  return `<div class="bar"><button class="btn sm" data-newpost="1">+ Post</button><button class="btn ghost sm" data-gen="1">Fill next 4 weeks from rhythm</button></div>
-  <p class="hint" style="margin:-4px 2px 10px">Rhythm: ${rh.map(r=>esc(WD[r.wd].replace(/^./,c=>c.toUpperCase()))+" – "+esc(r.brand)+" "+esc(r.ch)+" ("+esc(r.pillar)+")").join(" · ")}. Tap the status to move Idea → Draft → Ready → Posted.</p>
-  ${weeks.map(w=>{const x=cur.filter(p=>wkKey(p.date)===w);const done=x.filter(p=>p.status==="Posted").length;
-    return `<div class="tsec"><div class="tsh"><span>Week of ${esc(fmtD(w))}${w===from?" · this week":""}</span><i>${done}/${x.length} posted</i></div>
-     ${x.length?[...by(x,p=>p.date)].map(([d,y])=>`<div class="pdh">${esc(fmtW(d))}${d===T?" · today":""}</div>${y.map(postRow).join("")}`).join(""):`<div class="hint" style="padding:4px 2px 8px">Nothing planned – use “Fill from rhythm”.</div>`}</div>`}).join("")}
-  ${back.length?`<details class="tsec"><summary class="tsh"><span>Ideas bank – no date</span><i>${back.length}</i></summary>${back.map(postRow).join("")}</details>`:""}`;
-}
-function vLaunch(){
-  const L=M.filter(m=>isGrowth(m)&&m.phase);const ph=[...new Set(L.map(m=>m.phase))].sort();
-  const all=L.length,dn=L.filter(m=>m.status==="done").length;
-  return `<div class="tsec"><div class="tsh"><span>BizFin360 launch – Minenii</span><i>${dn}/${all}</i></div><div class="pbar"><span style="width:${all?Math.round(dn*100/all):0}%"></span></div>
-   <p class="hint" style="margin:6px 2px 0">“360° Support From Startup to Scale-Up”. Team items here also show on Today under With the team, with reminders.</p></div>
-  ${ph.map(p=>{const x=L.filter(m=>m.phase===p).sort((a,b)=>(a.status==="done")-(b.status==="done")||String(a.date||"9").localeCompare(String(b.date||"9")));const d=x.filter(m=>m.status==="done").length;
-    return `<div class="tsec"><div class="tsh"><span>${esc(p.replace(/^\d+\s*/,""))}</span><i>${d}/${x.length}</i></div>${x.map(m=>m.status==="done"?`<div class="pr done"><span class="pb">${esc(isTeam(m)?m.with:"Me")}</span><span class="mb" style="text-decoration:line-through;color:var(--muted)">${esc(m.title)}</span><button class="pst s3" data-done="${esc(m.id)}" title="Reopen">Done</button></div>`:miniRow(m,{who:1})).join("")}</div>`}).join("")}
-  <button class="btn ghost sm" data-newlaunch="1">+ Launch step</button>`;
-}
-function vProducts(){
-  const pr=CFG.products||DEF_PRODUCTS;const ST=["Idea","Building","Ready","Live"];
-  return `${pr.map((p,i)=>`<div class="tsec prd"><div class="prh"><b>${esc(p.n)}</b><button class="pst s${ST.indexOf(p.st)}" data-prst="${i}" title="Move stage">${esc(p.st)}</button></div>
-   <div class="hint">${esc(p.d)} · <b>${esc(p.price||"")}</b></div><div class="prn">Next: <input data-prnext="${i}" value="${esc(p.next||"")}"></div></div>`).join("")}
-  <p class="hint" style="margin:4px 2px">Stages: Idea → Building → Ready → Live. Edit “Next” and it saves when you leave the box.</p>`;
-}
 function weekBody(){
-  const it=big3(),s=score(),t=targets(),posts=postsWeek(),wk=wkKey(T),left=Math.max(0,6-Math.round((parse(T)-parse(wk))/864e5));
-  const kp=[["Big 3",it.filter(x=>x.done).length,it.length||3],["Posts",posts,t.posts],["Leads",s.leads||0,t.leads],["Meetings",s.meetings||0,t.meetings]];
+  const it=big3(),s=score(),t=targets(),wk=wkKey(T),left=Math.max(0,6-Math.round((parse(T)-parse(wk))/864e5));
+  const kp=[["Big 3",it.filter(x=>x.done).length,it.length||3],["Leads",s.leads||0,t.leads],["Meetings",s.meetings||0,t.meetings]];
   const strip=`<div class="wkst"><div class="wkh">Week of ${esc(fmtD(wk))} <span>· ${left?left+" day"+(left>1?"s":"")+" left":"last day"}</span></div><div class="wkg">${kp.map(([l,v,g])=>`<div class="${g&&v>=g?"ok":""}"><b>${v}<small>/${g}</small></b><span>${l}</span></div>`).join("")}</div></div>`;
-  const due=P.filter(p=>p.date&&p.date<=T&&p.status!=="Posted").sort((a,b)=>a.date.localeCompare(b.date));
   const gt=M.filter(m=>isGrowth(m)&&open(m)&&!isTeam(m)).sort(ord);
-  const today=`<div class="tsec"><div class="tsh"><span>Do today</span><i>${due.length+Math.min(gt.length,5)||""}</i></div>
-   ${due.map(postRow).join("")}${gt.slice(0,5).map(m=>miniRow(m,{})).join("")}
-   ${!due.length&&!gt.length?`<div class="hint" style="padding:2px 2px 8px">Nothing due. Pick one Big 3 item and move it.</div>`:""}
+  const today=`<div class="tsec"><div class="tsh"><span>Do today</span><i>${Math.min(gt.length,5)||""}</i></div>
+   ${gt.slice(0,5).map(m=>miniRow(m,{})).join("")}
+   ${!gt.length?`<div class="hint" style="padding:2px 2px 8px">Nothing due. Pick one Big 3 item and move it.</div>`:""}
    ${gt.length>5?`<div class="hint" style="padding:6px 2px 0">+${gt.length-5} more growth tasks in Today › Upcoming</div>`:""}</div>`;
   const prot=`<details class="tsec"><summary class="tsh"><span>Protected growth time – one-time setup</span><i>›</i></summary><p class="hint" style="margin:6px 2px 8px">Two fixed blocks a week. Tap each once to add it to your phone calendar – they repeat weekly.</p>
-    <div class="bar"><a class="btn ghost sm" href="${esc(gcalBlock(2,"09:00",0,"Growth block – write and schedule posts"))}" target="_blank">Tue 9–11 · Content</a><a class="btn ghost sm" href="${esc(gcalBlock(5,"09:00",0,"Growth block – launch, outreach, proposals"))}" target="_blank">Fri 9–11 · Outreach</a></div></details>`;
+    <div class="bar"><a class="btn ghost sm" href="${esc(gcalBlock(2,"09:00",0,"Growth block – write and schedule posts"))}" target="_blank">Tue 9–11 · Content</a><a class="btn ghost sm" href="${esc(gcalBlock(5,"09:00",0,"Growth block – outreach and proposals"))}" target="_blank">Fri 9–11 · Outreach</a></div></details>`;
   return strip+big3Block(true)+today+scoreBlock()+prot;
 }
+/* ===== Upcoming due dates =====
+   One row per recurring filing: d = day of the month (clamped to that month's last day),
+   mo = the months it falls in (1-12; left out = every month). Extensions are not tracked
+   here – this is the standard calendar, so check before filing. */
+const DUES=[
+ {d:7,t:"TDS / TCS payment",w:"Previous month's deduction (30 April for March)."},
+ {d:10,t:"GSTR-7 / GSTR-8",w:"TDS and TCS under GST."},
+ {d:11,t:"GSTR-1",w:"Monthly filers – outward supplies."},
+ {d:13,t:"GSTR-1 / IFF – QRMP",w:"Quarterly filers.",mo:[1,4,7,10]},
+ {d:13,t:"GSTR-6",w:"Input service distributor."},
+ {d:15,t:"PF and ESI payment",w:"Previous month's contribution."},
+ {d:15,t:"Advance tax instalment",w:"15% / 45% / 75% / 100% cumulative.",mo:[3,6,9,12]},
+ {d:15,t:"Form 16A to be issued",w:"Previous quarter's TDS certificates.",mo:[2,6,8,11]},
+ {d:15,t:"Form 16 to employees",w:"For the year ended 31 March.",mo:[6]},
+ {d:20,t:"GSTR-3B",w:"Monthly filers."},
+ {d:22,t:"GSTR-3B – QRMP",w:"Quarterly, category A states.",mo:[1,4,7,10]},
+ {d:24,t:"GSTR-3B – QRMP",w:"Quarterly, category B states.",mo:[1,4,7,10]},
+ {d:25,t:"PMT-06",w:"QRMP monthly tax payment.",mo:[2,3,5,6,8,9,11,12]},
+ {d:30,t:"DPT-3 and MSME-1",w:"Deposits return; half-yearly MSME dues.",mo:[6]},
+ {d:31,t:"TDS return – 24Q / 26Q / 27Q",w:"Previous quarter.",mo:[1,5,7,10]},
+ {d:31,t:"ITR – no audit",w:"Individuals and firms that are not audited.",mo:[7]},
+ {d:30,t:"Tax audit report – 3CA / 3CB-3CD",w:"",mo:[9]},
+ {d:31,t:"ITR – audit cases",w:"",mo:[10]},
+ {d:30,t:"AOC-4 (ROC)",w:"Company accounts – 30 days from the AGM.",mo:[10]},
+ {d:29,t:"MGT-7 (ROC)",w:"Company annual return – 60 days from the AGM.",mo:[11]},
+ {d:31,t:"GSTR-9 / 9C",w:"GST annual return and reconciliation.",mo:[12]},
+ {d:31,t:"Belated or revised ITR",w:"Last date for the year before.",mo:[12]}];
+const DUEWIN=120;
+/** Every statutory date from today to `win` days out, nearest first. */
+function dueDates(win){
+  const out=[],end=addD(T,win),start=parse(T);
+  for(let k=0;k<=Math.ceil(win/28);k++){
+    const base=new Date(start.getFullYear(),start.getMonth()+k,1);
+    const Y=base.getFullYear(),Mo=base.getMonth()+1,last=new Date(Y,Mo,0).getDate();
+    for(const r of DUES){
+      if(r.mo&&!r.mo.includes(Mo))continue;
+      const d=iso(new Date(Y,Mo-1,Math.min(r.d,last)));
+      if(d>=T&&d<=end)out.push({date:d,t:r.t,w:r.w});
+    }
+  }
+  return out;
+}
+function dueRow(x){
+  if(x.m)return miniRow(x.m,isTeam(x.m)?{who:1}:{lead:1});
+  const v=esc(x.date+"|"+x.t);
+  return `<div class="pr"><span class="pb">Due</span><button class="mb" data-newdue="${v}" title="Add as a task"><b>${esc(x.t)}</b>${x.w?`<span class="hint"> ${esc(x.w)}</span>`:""}</button><button class="pst s0" data-newdue="${v}" title="Add as a task">+ Task</button></div>`;
+}
+function vDues(){
+  const end=addD(T,DUEWIN);
+  const mine=M.filter(m=>open(m)&&m.date&&m.date>=T&&m.date<=end).map(m=>({date:m.date,t:m.title,m}));
+  const rows=[...dueDates(DUEWIN),...mine].sort((a,b)=>a.date.localeCompare(b.date)||String(a.t).localeCompare(String(b.t)));
+  if(!rows.length)return `<div class="empty">Nothing due in the next ${DUEWIN} days.</div>`;
+  return `<p class="hint" style="margin:0 2px 10px">The next ${DUEWIN} days: statutory dates with your own dated tasks mixed in. Tap a statutory date to put it on the desk as a task. Check for an extension before you file.</p>`
+   +[...by(rows,x=>x.date.slice(0,7))].map(([mo,xs])=>`<div class="tsec"><div class="tsh"><span>${esc(parse(mo+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"}))}</span><i>${xs.length}</i></div>
+   ${[...by(xs,x=>x.date)].map(([d,y])=>`<div class="pdh">${esc(fmtW(d))}${d===T?" · today":""}</div>${y.map(dueRow).join("")}`).join("")}</div>`).join("");
+}
 function vPipe(){
-  const sub=[["week","This week"],["network","Network"],["content","Content"],["launch","Launch"],["products","Products"],["pipeline","Pipeline"]];
-  const pipe=M.filter(m=>open(m)&&isPipe(m)),won=M.filter(m=>m.status==="done"&&isPipe(m));
-  const body=gsub==="network"?vNetwork():gsub==="content"?vContent():gsub==="launch"?vLaunch():gsub==="products"?vProducts():gsub==="pipeline"?
-   `<div class="ctot" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b class="g">${lakh(mSum(pipe))}</b><span>open pipeline · ${pipe.length}</span></div><div><b>${lakh(mSum(won))}</b><span>won · ${won.length}</span></div></div>${mSec("t","Potential work",pipe,"Proposals and new work – mark done when won, delete if dropped.")}`
-   :weekBody();
+  const sub=[["week","This week"],["dues","Due dates"],["network","Network"]];
+  const body=gsub==="dues"?vDues():gsub==="network"?vNetwork():weekBody();
   return `<div class="seg gsub" style="margin-bottom:12px">${sub.map(([k,l])=>`<button data-gsub="${k}" aria-pressed="${gsub===k}">${l}</button>`).join("")}</div>${body}`;
-}
-function postSheet(p){
-  p=p||{brand:"Piyush",channel:"LinkedIn",status:"Idea",date:T,owner:"Piyush"};const isN=!p.id;
-  sheet.innerHTML=`<form class="card" id="pf"><div class="shd"><b style="font-size:18px">${isN?"New post":"Post"}</b><button type="button" class="btn ghost sm" data-close>Close</button></div>
-   <label class="lbl" for="p_t" style="margin-top:0">Title / hook</label><input id="p_t" value="${esc(p.title||"")}" placeholder="e.g. GST s.74 notice: 5 checks in the first 48 hours" required>
-   <div class="two" style="margin-top:8px"><select id="p_b" aria-label="Brand">${BRANDS.map(b=>`<option ${b===p.brand?"selected":""}>${b}</option>`).join("")}</select><select id="p_c" aria-label="Channel">${CHANNELS.map(c=>`<option ${c===p.channel?"selected":""}>${c}</option>`).join("")}</select></div>
-   <div class="two" style="margin-top:8px"><input id="p_d" type="date" value="${esc(p.date||"")}" aria-label="Date"><select id="p_s" aria-label="Status">${PSTAT.map(s=>`<option ${s===p.status?"selected":""}>${s}</option>`).join("")}</select></div>
-   <div class="two" style="margin-top:8px"><input id="p_p" value="${esc(p.pillar||"")}" placeholder="Pillar" list="pl"><select id="p_o" aria-label="Owner">${["Piyush","Sachin","Pulkit","Jitender"].map(o=>`<option ${o===p.owner?"selected":""}>${o}</option>`).join("")}</select></div>
-   <datalist id="pl">${Object.values(PILLARS).flat().map(x=>`<option>${esc(x)}</option>`).join("")}</datalist>
-   <label class="lbl" for="p_n">Notes, script or link</label><textarea id="p_n">${esc(p.notes||"")}</textarea>
-   <div class="acts">${isN?"<span></span>":`<button type="button" class="btn danger sm" id="pDel">Delete</button>`}<button class="btn" type="submit">Save</button></div></form>`;
-  sheet.hidden=false;
-  $("#pf").onsubmit=async e=>{e.preventDefault();const g=i=>$("#"+i).value.trim();const v={title:g("p_t"),brand:g("p_b"),channel:g("p_c"),date:g("p_d"),status:g("p_s"),pillar:g("p_p"),owner:g("p_o"),notes:g("p_n")};close();await write("posts",p.id,v,p.id?p:null)};
-  if($("#pDel"))$("#pDel").onclick=()=>{close();del("posts",p.id,p)};
-}
-async function genRhythm(){
-  if(!db)return;const rh=CFG.rhythm||DEF_RHYTHM;const from=wkKey(T);let n=0;
-  for(let o=0;o<28;o++){const d=addD(from,o);if(d<T)continue;const wd=parse(d).getDay();
-    for(const r of rh.filter(r=>r.wd===wd)){if(P.some(p=>p.date===d&&p.brand===r.brand&&p.channel===r.ch))continue;
-      await db.collection("posts").add({title:"",pillar:r.pillar,brand:r.brand,channel:r.ch,date:d,status:"Idea",owner:"Piyush",notes:"",updated:new Date().toISOString()});n++}}
-  toast(n?n+" post slots added.":"Already planned.");
 }
 /* ===== Network: events to attend, people and places to meet ===== */
 let NE=[],NP=[],nsub="events",RP=[],AL=[],alInit=false,alSeen=new Set(),rpOpen="",rpClr=0;const rpDraft={};
@@ -977,7 +969,7 @@ const PAGE={
  me:["Me","Everything that is on you, split into calls and real work.","Calls move with a phone call or a WhatsApp. Effort needs your own work. Use H to put a task on hold while you wait, and A to bring it back."],
  blocks:["Tasks","Your clients and businesses, most urgent first. Open one to see every task in it.","Each card is a client or business. Tap it to open, or use Full view for everything. Search finds any task by name, person or code (like T31)."],
  calendar:["Calendar","Hearings, meetings, reminders and due dates, day by day.","Tap a day to see what is on it. The Tasks, Money and Meetings buttons show only that kind; tap again to show everything."],
- pipe:["Knowledge","Grow the practice: weekly goals, network, content, launches and pipeline.","Set three big goals for the week, tick them off, and tap + on the weekly numbers as things happen."]};
+ pipe:["Knowledge","Weekly goals, the statutory due dates coming up, and your network.","Set three big goals for the week and tick them off. Due dates lists what is coming – tap one to put it on the desk as a task."]};
 let tipsOff=new Set();try{tipsOff=new Set(JSON.parse(localStorage.getItem("pd.tips")||"[]"))}catch(e){}
 function pageHead(){
   const p=PAGE[tab];if(!p)return;const blkOpen=tab==="blocks"&&blk;
@@ -1441,15 +1433,10 @@ document.addEventListener("click",ev=>{
   if(d.nedone){const e=NE.find(x=>x.id===d.nedone);if(e){write("netev",e.id,{status:"Attended"},e);const all=Object.assign({},CFG.score||{});const w=Object.assign({},all[wkKey(T)]||{});w.meetings=(w.meetings||0)+1;all[wkKey(T)]=w;cfgSave({score:all},true)}return}
   if(d.npnext){const p=NP.find(x=>x.id===d.npnext);if(p){const i=PSTAT2.indexOf(p.status||"To approach");write("netppl",p.id,{status:PSTAT2[(i+1)%PSTAT2.length]},p)}return}
   if(d.gsub){gsub=d.gsub;render();return}
-  if(d.newpost){postSheet();return}
-  if(d.post){const p=P.find(x=>x.id===d.post);if(p)postSheet(p);return}
-  if(d.pnext){const p=P.find(x=>x.id===d.pnext);if(p){const i=PSTAT.indexOf(p.status||"Idea");write("posts",p.id,{status:PSTAT[Math.min(3,i+1)]},p)}return}
-  if(d.gen){genRhythm();return}
+  if(d.newdue){const i=d.newdue.indexOf("|");taskSheet({title:d.newdue.slice(i+1),date:d.newdue.slice(0,i),kind:"effort",with:"Piyush"});return}
   if(b.id==="rpdo"){const el=$("#rpcode");if(el){reopenByCode(el.value);el.value=""}return}
   if(b.id==="b3save"){const it=[0,1,2].map(i=>{const v=($(`[data-b3t="${i}"]`)||{}).value||"";const old=big3()[i]||{};return {t:v.trim(),done:old.t===v.trim()?!!old.done:false}}).filter(x=>x.t);b3edit=false;cfgSave({big3:{week:wkKey(T),items:it}});return}
   if(d.sc){const [k,n]=d.sc.split("|");const all=Object.assign({},CFG.score||{});const w=Object.assign({},all[wkKey(T)]||{});w[k]=Math.max(0,(w[k]||0)+(+n));all[wkKey(T)]=w;cfgSave({score:all},true);return}
-  if(d.prst!==undefined){const pr=(CFG.products||DEF_PRODUCTS).map(x=>Object.assign({},x));const ST=["Idea","Building","Ready","Live"];const p=pr[+d.prst];p.st=ST[(ST.indexOf(p.st)+1)%4];cfgSave({products:pr},true);return}
-  if(d.newlaunch){taskSheet({area:"Growth",phase:"2 Launch",kind:"effort",with:"Piyush"});return}
   if(d.remindd){const x=team().filter(m=>m.with===d.remindd&&remDue(m));logSend(d.remindd,x).then(()=>toast("Reminder logged for "+d.remindd+"."));return}
   if(d.remcopy){const x=team().filter(m=>m.with===d.remcopy&&remDue(m));copy(mixedLink(d.remcopy,x).txt);logSend(d.remcopy,x);return}
   if(d.remskip){const x=team().filter(m=>m.with===d.remskip&&remDue(m));(async()=>{for(const m of x)await write("matters",m.id,{remAt:T},m);toast("Skipped for today.")})();return}
@@ -1578,8 +1565,7 @@ document.addEventListener("submit",e=>{if(e.target.id==="qadd"){e.preventDefault
 document.addEventListener("keydown",e=>{if(e.target.id==="cap"&&e.key==="Enter"&&(e.metaKey||e.ctrlKey))organize()});
 sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;
-  if(t.dataset.b3!==undefined){const it=big3().map(x=>Object.assign({},x));if(it[+t.dataset.b3]){it[+t.dataset.b3].done=t.checked;cfgSave({big3:{week:wkKey(T),items:it}},true)}}
-  if(t.dataset.prnext!==undefined){const pr=(CFG.products||DEF_PRODUCTS).map(x=>Object.assign({},x));pr[+t.dataset.prnext].next=t.value.trim();cfgSave({products:pr},true)}});
+  if(t.dataset.b3!==undefined){const it=big3().map(x=>Object.assign({},x));if(it[+t.dataset.b3]){it[+t.dataset.b3].done=t.checked;cfgSave({big3:{week:wkKey(T),items:it}},true)}}});
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="qq2"){const p=$("#qq2p");if(p)p.textContent=qPreview(parseQuick(e.target.value))}});
 document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="qq2"&&e.key==="Enter"){e.preventDefault();qAdd()}});
 document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="rpcode"&&e.key==="Enter"){e.preventDefault();reopenByCode(e.target.value);e.target.value=""}});
@@ -1596,14 +1582,13 @@ const sync=$("#sync");
 const timer=setTimeout(()=>{if(!M.length){sync.textContent="Can’t reach your data yet";sync.className="sync err"}},10000);
 const docs=s=>s.docs.map(d=>Object.assign({id:d.id},d.data()));
 const mdocs=s=>docs(s).map(m=>Object.assign(m,{area:normArea(m.area,m.title)}));
-const busyInput=()=>{const a=document.activeElement;return a&&((a.dataset&&a.dataset.tpl!==undefined)||/^st_/.test(a.id||"")||a.id==="q"||a.id==="qa_t"||a.id==="gs"||a.id==="qq2"||(a.dataset&&(a.dataset.b3t!==undefined||a.dataset.prnext!==undefined))||(a.dataset&&a.dataset.ph!==undefined)||(a.dataset&&a.dataset.rpt!==undefined))};
+const busyInput=()=>{const a=document.activeElement;return a&&((a.dataset&&a.dataset.tpl!==undefined)||/^st_/.test(a.id||"")||a.id==="q"||a.id==="qa_t"||a.id==="gs"||a.id==="qq2"||(a.dataset&&a.dataset.b3t!==undefined)||(a.dataset&&a.dataset.ph!==undefined)||(a.dataset&&a.dataset.rpt!==undefined))};
 (async()=>{
   try{db=await claude.use("db")}catch(e){db=null}
   if(!db){clearTimeout(timer);sync.textContent="Open signed in to load your desk";sync.className="sync err";return}
   db.collection("matters").onSnapshot(s=>{M=mdocs(s);if(!s.metadata.fromCache){clearTimeout(timer);sync.textContent="Saved · live";sync.className="sync"}if(!busyInput())render()},()=>{clearTimeout(timer);sync.textContent="Data unavailable";sync.className="sync err"});
   db.collection("netev").onSnapshot(s=>{NE=docs(s);if(!busyInput())render()},()=>{});
   db.collection("netppl").onSnapshot(s=>{NP=docs(s);if(!busyInput())render()},()=>{});
-  db.collection("posts").onSnapshot(s=>{P=docs(s);if(!busyInput())render()},()=>{});
   db.collection("replies").onSnapshot(s=>{RP=docs(s).filter(r=>r.status==="review");if(!busyInput())render()},()=>{});
   /* notifications (the bell): team updates written by the bot server */
   db.collection("alerts").onSnapshot(s=>{const had=new Set(AL.map(a=>a.id));AL=docs(s).sort((a,c)=>String(c.at||"").localeCompare(String(a.at||"")));

@@ -28,11 +28,11 @@ def twaManifest = [
     launcherName: 'Piyush Desk', // The name shown on the Android Launcher.
     themeColor: '#0C3B2E', // The color used for the status bar.
     themeColorDark: '#0A1F18', // The color used for the dark status bar.
-    navigationColor: '#0C3B2E', // The color used for the navigation bar.
-    navigationColorDark: '#0A1F18', // The color used for the dark navbar.
-    navigationDividerColor: '#0C3B2E', // The navbar divider color.
-    navigationDividerColorDark: '#0A1F18', // The dark navbar divider color.
-    backgroundColor: '#0C3B2E', // The color used for the splash screen background.
+    navigationColor: '#FFFFFF', // The color used for the navigation bar.
+    navigationColorDark: '#18211D', // The color used for the dark navbar.
+    navigationDividerColor: '#DCE4DF', // The navbar divider color.
+    navigationDividerColorDark: '#2A3631', // The dark navbar divider color.
+    backgroundColor: '#F2F5F3', // The color used for the splash screen background.
     enableNotifications: false, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.
@@ -52,7 +52,7 @@ def twaManifest = [
 
 android {
     compileSdkVersion 36
-    namespace "com.phmgindia.desk"
+    namespace "com.phmgindia.piyushdesk"
     defaultConfig {
         applicationId "com.phmgindia.piyushdesk"
         minSdkVersion 24

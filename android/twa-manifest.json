@@ -36,5 +36,10 @@
   "isMetaQuest": false,
   "fullScopeUrl": "https://piyush-desk.vercel.app/",
   "minSdkVersion": 24,
-  "fingerprints": []
+  "fingerprints": [
+    {
+      "name": "android.keystore",
+      "value": "5B:A1:E1:0B:4B:8F:CF:03:91:15:0D:99:9C:D5:78:8A:F2:EE:52:7D:C0:CA:26:EC:A8:A2:E5:E3:C1:16:CC:DD"
+    }
+  ]
 }
