@@ -74,18 +74,17 @@ export const cfg = {
   },
 };
 
+/** The settings Desk cannot run without, by name. Empty = good to start. */
 export function checkConfig() {
   const missing = [];
   if (cfg.openAccess) console.warn("DESK_OPEN=1 – PASSWORD PROTECTION IS OFF: any password signs in. Testing only; remove it before deploying.");
   if (!cfg.deskPassword && !cfg.openAccess) missing.push("DESK_PASSWORD");
   if (!cfg.jwtSecret || cfg.jwtSecret.length < 32) missing.push("JWT_SECRET (32+ characters)");
-  if (missing.length) {
-    console.error("Missing settings in server/.env: " + missing.join(", "));
-    process.exit(1);
-  }
+  if (missing.length) console.error("Missing settings in server/.env: " + missing.join(", "));
   if (!cfg.wa.token || !cfg.wa.phoneNumberId) console.warn("WhatsApp not configured – Desk will fall back to opening WhatsApp on the phone.");
   if (!cfg.wa.appSecret) console.warn("WA_APP_SECRET not set – webhook signatures will NOT be checked. Set it before going live.");
   if (!cfg.anthropicKey && !cfg.assistant.openaiKey) console.warn("No ANTHROPIC_API_KEY or OPENAI_API_KEY – the WhatsApp assistant understands only fixed commands (help, list, T95 done …).");
   if (!cfg.assistant.openaiKey) console.warn("No OPENAI_API_KEY – voice notes cannot be transcribed.");
   if (!cfg.schedule.on && !cfg.cronSecret) console.warn("Schedule runs only from /api/cron, but CRON_SECRET is not set – the brief, wrap and reminders will not run. Set CRON_SECRET.");
+  return missing;
 }
