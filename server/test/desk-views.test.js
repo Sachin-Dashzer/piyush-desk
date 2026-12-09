@@ -60,7 +60,9 @@ function renderAll() {
   E.push({id:"e1",title:"KST hearing",date:T,time:"11:00",type:"Hearing",area:"EPC",where:"Bulandshahr",notes:""});
 
   const threw=[],html={};
-  const views={vToday,vMe,vBlocks,vCal,vPipe};
+  const views={vToday,vMe,vBlocks,vCal,vPipe,vGlance};
+  /* Glance: every lens renders */
+  const gl={};for(const k of ["calls","efforts","hold","tasks","money"]){glO=k;try{gl[k]=vGlance()}catch(e){threw.push("glance "+k+": "+e.message)}}glO="calls";
   for(const k in views){try{html[k]=views[k]()}catch(e){threw.push(k+": "+e.message)}}
   html.vBlock=(()=>{try{return vBlock(["Minenii","biz"])}catch(e){threw.push("vBlock: "+e.message);return ""}})();
   tab="calendar";calD=T;
@@ -79,7 +81,7 @@ function renderAll() {
   CFG.tpl={open:"quick one.",sign:"Thanks."};
   const after=waLink("Praveen",[M.find(x=>x.id==="c")]).txt;
   CFG.tpl=null;
-  globalThis.__R={threw,html,slices,counts,before,after,tabs:TABS.slice(),page:PAGE,
+  globalThis.__R={threw,html,slices,counts,gl,before,after,tabs:TABS.slice(),page:PAGE,
     out:mSum(money.filter(isOut)),rec:mSum(money.filter(m=>!isOut(m)))};
   `;
   const cut = src.lastIndexOf("}");
@@ -126,10 +128,10 @@ test("Do first is his own work only; the team has its own block underneath", () 
   assert.match(teamBlock(R.slices.pending), /26AS reconciliation/, "All-time's team block must stay the whole list");
 });
 
-test("Money tasks live on the Calendar and nowhere else", () => {
+test("Money tasks live on the Calendar and Glance's money lens, nowhere else", () => {
   const money = ["Recover from Explore", "Pay Himanshu", "Pay ₹12,000"];
   for (const [k, h] of Object.entries(R.html))
-    if (k !== "vCal") for (const t of money) assert.ok(!h.includes(t), t + " shows on " + k);
+    if (k !== "vCal" && k !== "vGlance") for (const t of money) assert.ok(!h.includes(t), t + " shows on " + k);
   for (const [f, h] of Object.entries(R.slices)) for (const t of money) assert.ok(!h.includes(t), t + " shows in Today · " + f);
   assert.match(R.html.vCal, /Explore/, "the Calendar no longer carries the day's money");
 });
@@ -184,7 +186,7 @@ test("Money still splits by direction", () => {
   assert.equal(R.out, 37000, "to pay out: out:true 25,000 plus the older “Pay ₹12,000” title");
 });
 
-test("Piyush Desk has exactly five screens, each with a title and a plain explanation", () => {
+test("Piyush Desk has five nav screens (plus Glance in the top bar), each with a title and a plain explanation", () => {
   assert.equal(JSON.stringify(R.tabs), JSON.stringify(["today", "me", "blocks", "calendar", "pipe"]));
   const names = R.tabs.map((t) => R.page[t][0]);
   assert.equal(JSON.stringify(names), JSON.stringify(["Today", "Me", "Tasks", "Calendar", "Knowledge"]));
@@ -192,5 +194,17 @@ test("Piyush Desk has exactly five screens, each with a title and a plain explan
   const body = fs.readFileSync(new URL("../../client/public/legacy/desk-body.html", import.meta.url), "utf8");
   const navTabs = [...body.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.equal(JSON.stringify(navTabs), JSON.stringify(R.tabs), "the navigation lists the five screens in order");
-  for (const gone of ["people", "money", "setup", "glance"]) assert.ok(!body.includes('id="v-' + gone + '"'), gone + " screen is back");
+  for (const gone of ["people", "money", "setup"]) assert.ok(!body.includes('id="v-' + gone + '"'), gone + " screen is back");
+});
+
+test("Glance opens from the top bar, and every lens renders with links only to screens that exist", () => {
+  const body = fs.readFileSync(new URL("../../client/public/legacy/desk-body.html", import.meta.url), "utf8");
+  assert.match(body, /id="hglance"/, "Glance button is missing from the top bar");
+  assert.match(body, /id="v-glance"/, "Glance section is missing");
+  for (const k of ["calls", "efforts", "hold", "tasks", "money"]) {
+    assert.ok(R.gl[k] && R.gl[k].length > 50, k + " lens is empty");
+    for (const m of R.gl[k].matchAll(/data-tab="(w+)"/g)) assert.ok(["today", "me", "blocks", "calendar", "pipe"].includes(m[1]), k + " links to removed screen " + m[1]);
+  }
+  assert.match(R.gl.money, /Explore/, "money lens lost the recoveries");
+  assert.match(R.gl.calls, /data-gl="calls" aria-pressed="true"/, "calls lens is the default");
 });

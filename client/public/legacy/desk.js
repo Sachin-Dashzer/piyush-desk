@@ -504,14 +504,108 @@ const meLists=()=>{const all=W().filter(m=>open(m)&&!isTeam(m)&&!isGrowth(m)&&!i
   const held=all.filter(m=>m.hold||m.wait),act=all.filter(m=>!m.hold&&!m.wait);
   return {call:act.filter(m=>kindOf(m)==="call"),effort:act.filter(m=>kindOf(m)!=="call"),hold:held}};
 /* a section of the desk's usual kind: heading, count on the right, rows under it */
+const glSec=(cls,title,n,body)=>`<div class="tsec ${cls}"><div class="tsh"><span>${title}</span><i>${n}</i></div>${body}</div>`;
+const glRows=(arr,o)=>arr.map(m=>miniRow(m,o||{area:1})).join("");
 /* an aggregate row – not a task, so not a task row. The lead rail keeps every chip on one axis. */
+const glRow=(attr,lead,cls,text,val)=>`<button class="glr" ${attr}><span class="cd2 ${cls||""}">${lead}</span><span>${text}</span>${val?`<span class="glv">${val}</span>`:"<span></span>"}</button>`;
+const glF=x=>`<div class="glf">${x.map(([a,l])=>`<button class="btn ghost sm" ${a}>${l} ›</button>`).join("")}</div>`;
+const glNone=t=>`<div class="hint" style="padding:4px 2px 8px">${t}</div>`;
+const glPrev=(a,f)=>esc(a.slice(0,2).map(f).join(" · "))+(a.length>2?" …":"");
 /* a date sitting in the task text that was never set on the task – one tap sets them all */
+const glFix=()=>{const x=M.filter(m=>open(m)&&!m.date&&textDate(m));
+  return x.length?glRow('data-fixdates="1"',"fix "+x.length,"w",`Date is in the text but not set <small class="hint">${glPrev(x,m=>m.title.slice(0,24)+" → "+fmtD(textDate(m)))}</small>`):""};
+
 /* Calls – what a call, message or nudge would move, day by day. */
+function glCalls(){
+  const L=meLists().call,lt=L.filter(late).sort(ord);
+  const ev=E.filter(e=>e.date>=T&&/call|phone/i.test(String(e.type||"")+" "+String(e.title||"")));
+  const it=[...L.filter(m=>m.date&&!late(m)).map(m=>({d:m.date,t:m.title})),...ev.map(e=>({d:e.date,t:(e.time?e.time+" – ":"")+e.title}))];
+  const nd=L.filter(m=>!m.date).sort(ord);
+  const g=[...by(it,x=>x.d)].sort((a,c)=>a[0].localeCompare(c[0]));
+  return (lt.length?glSec("hot","Late",lt.length,glRows(lt)):"")
+  +glSec("c","Upcoming, day by day",it.length,g.length
+    ?g.map(([d,x])=>glRow(`data-cald="${d}"`,d===T?"today":fmtD(d),d===T?"w":"",`<b>${esc(fmtW(d))}</b><small class="hint">${glPrev(x,i=>i.t)}</small>`,x.length)).join("")
+    :glNone("No call carries a date. Open one below and give it a date – the day appears here."))
+  +(nd.length?glSec("","No date set",nd.length,glFix()+glRows(nd)):"")
+  +glF([['data-mek="call"',"All calls on me"],['data-tab="calendar"',"Calendar"]]);
+}
+
 /* Efforts – his own work: what is late, what is coming, and where it sits. */
+function glEfforts(){
+  const L=meLists().effort,lt=L.filter(late).sort(ord);
+  const wk=L.filter(m=>m.date&&m.date>=T&&m.date<=addD(T,6)).sort(ord);
+  const nd=L.filter(m=>!m.date).sort(ord);
+  const ar=[...by(L,m=>m.area||"—")].map(([a,x])=>{x.sort(ord);const d=x.map(m=>m.date).filter(Boolean).sort()[0];
+     return [a,x,x.filter(late).length,d]}).sort((a,c)=>c[2]-a[2]||c[1].length-a[1].length||a[0].localeCompare(c[0]));
+  return (lt.length?glSec("hot","Late",lt.length,glRows(lt)):"")
+  +(wk.length?glSec("e","This week",wk.length,glRows(wk)):"")
+  +glSec("","By area",L.length,ar.length
+    ?ar.map(([a,x,l,d])=>glRow(`data-blk="${esc(a)}"`,l?l+" late":d?fmtD(d):"no date",l?"h":"",`<b>${esc(a)}</b><small class="hint">${glPrev(x,m=>m.title)}</small>`,x.length)).join("")
+    :glNone("No effort work open. Anything you add on Today lands here."))
+  +(nd.length?glSec("","No date set",nd.length,glFix()+glRows(nd)):"")
+  +glF([['data-mek="effort"',"All effort on me"],['data-tab="today"',"Today"]]);
+}
+
 /* Hold – not in his hands. What has come back, who owes him, what is parked. */
+function glHold(){
+  const L=meLists().hold;
+  const due=L.filter(m=>m.hold&&m.hold<=T).sort(ord);
+  const ahead=L.filter(m=>m.hold&&m.hold>T).sort((a,c)=>a.hold.localeCompare(c.hold));
+  const byW=[...by(L.filter(m=>m.wait),m=>m.wait)].map(([n,x])=>[n,x.sort(ord)]).sort((a,c)=>c[1].length-a[1].length);
+  return (due.length?glSec("hot","Back in your hands",due.length,glRows(due,{area:1})):"")
+  +(byW.length?glSec("wt","Waiting on someone",byW.reduce((s,[,x])=>s+x.length,0),byW.map(([n,x])=>glRow(`data-blk="${esc(n)}"`,"waiting","w",`<b>${esc(n)}</b><small class="hint">${glPrev(x,m=>m.title)}</small>`,x.length)).join("")):"")
+  +(ahead.length?glSec("","Parked",ahead.length,glRows(ahead,{area:1})):"")
+  +(L.length?"":glSec("","On hold",0,glNone("Nothing is on hold. Tap H on any task to park it with a date to check back.")))
+  +glF([['data-mek="hold"',"All on hold"]]);
+}
+
 /* Tasks – the team's work: who is due a chase, what has not gone out, and each person's three counts. */
-/* Money – the Money page's own blocks, so the same figures read the same way in both places.
+function glTeam(){
+  const t=team(),mo=T.slice(0,7);
+  const done=W().filter(m=>m.status==="done"&&isTeam(m)&&String(m.updated||"").slice(0,7)===mo);
+  const q=remQueue(),un=t.filter(m=>m.sent===false).sort(ord);
+  const rows=[...new Set([...t.map(m=>m.with),...done.map(m=>m.with)])]
+   .map(n=>{const x=t.filter(m=>m.with===n).sort(ord);
+     return {n,x,o:x.filter(m=>m.sent===false).length,w:x.filter(m=>m.sent!==false).length,c:done.filter(m=>m.with===n).length,l:x.filter(late).length}})
+   .sort((a,c)=>c.l-a.l||c.o-a.o||c.w-a.w||c.c-a.c);
+  return (q.length?glSec("hot","To chase now",q.reduce((s,[,x])=>s+x.length,0),q.map(([n,x])=>glRow(`data-blk="${esc(n)}"`,"remind "+x.length,"h",`<b>${esc(n)}</b><small class="hint">${esc(remindedAgo(n))} · ${glPrev(x.sort(ord),m=>m.title)}</small>`)).join("")):"")
+  +(un.length?glSec("t","Not sent yet",un.length,glRows(un,{who:1,area:1})):"")
+  +glSec("","Each person",rows.length,rows.length
+    ?rows.map(r=>glRow(`data-blk="${esc(r.n)}"`,r.l?r.l+" late":r.o?r.o+" new":"on track",r.l?"h":r.o?"w":"t",`<b>${esc(r.n)}</b><small class="hint">${r.o} open · ${r.w} working · ${r.c} closed this month</small>`)).join("")
+    :glNone("Nothing is with the team. Hand a task over and it appears here, and on their WhatsApp."))
+  +glF([['data-tab="blocks"',"Tasks – send from the client's card"],['data-tab="today"',"Today – With the team"]]);
+}
+
+/* Money – the old Money page's blocks (mTot / mSec / mBooks), so the same figures read the same way in both places.
    No Overdue section: mSec already sorts late first and every row carries its own red date. */
+function glMoney(){
+  const all=M.filter(m=>open(m)&&isMoney(m));
+  const rec=all.filter(m=>!isOut(m)),pay=all.filter(isOut);
+  if(!all.length)return glSec("","Money",0,glNone("No money entry is open. Add one with + Add › Money, or tell the WhatsApp bot."))
+    +glF([['data-addmode="money"',"Add money"],['data-tab="calendar"',"Calendar"]]);
+  return mTot(rec,pay)
+  +mSec("hot","To recover",rec,"Fees and dues to collect – most urgent and biggest first.")
+  +mSec("","To pay out",pay,"Payments you owe or must pass on.")
+  +mBooks(all)
+  +glF([['data-addmode="money"',"Add money"],['data-tab="calendar"',"Money on the Calendar"]]);
+}
+
+const GLENS={calls:glCalls,efforts:glEfforts,hold:glHold,tasks:glTeam,money:glMoney};
+function vGlance(){
+  const L=meLists(),t=team(),ts=toSend(),mn=M.filter(m=>open(m)&&isMoney(m));
+  const n=x=>x.filter(late).length;
+  const k=GLENS[glO]?glO:"calls";
+  /* the rail: the lens, its figure, and nothing else. The figure is the one the lens is read for. */
+  const lens=[["calls","calls",L.call.length],["efforts","efforts",L.effort.length],["hold","hold",L.hold.length],
+   ["tasks","tasks",t.length],["money","money",lakh(mSum(mn.filter(m=>!isOut(m))))]];
+  /* one line that says where the day's pressure is – the reason he opened Glance at all */
+  const lateAll=n(L.call)+n(L.effort)+n(t),back=L.hold.filter(m=>m.hold&&m.hold<=T).length;
+  const line=[lateAll?`<b>${lateAll} late</b>`:"",back?back+" back with you":"",ts.un?ts.un+" to send":"",ts.rp&&!ts.un?ts.rp+" to chase":""]
+   .filter(Boolean).join(" · ")||"Nothing late, nothing to send.";
+  return `<div class="gl"><div class="glh"><span><b>${esc(parse(T).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}))}</b><small>${line}</small></span><button class="btn ghost sm" data-tab="today">Today ›</button></div>
+  <div class="glx">${lens.map(([c,l,v])=>`<button data-gl="${c}" aria-pressed="${k===c}"><b>${v}</b><span>${l}</span></button>`).join("")}</div>
+  <div class="glp">${GLENS[k]()}</div></div>`;
+}
 /* ===== Knowledge: weekly Big 3, scorecard, statutory due dates, network ===== */
 let gsub="week";
 const isGrowth=m=>/^growth$/i.test(String(m.area||"").trim());
@@ -964,12 +1058,15 @@ function vCal(){
 /* Piyush Desk shows five screens. Each has a plain title, one line on what it is for, and a
    one-time tip for a first-time user ("Got it" hides it for good on this device). */
 const TABS=["today","me","blocks","calendar","pipe"];
+/* Glance is a screen too, opened from the Glance button in the top bar rather than the five-tab nav */
+const VIEWS=[...TABS,"glance"];
 const PAGE={
  today:["Today","What needs you now, and what is sitting with your team.","Tap the circle on a task to mark it done. Tap the task itself to update it, change its date or hand it over. The green Add button adds a task or a reminder."],
  me:["Me","Everything that is on you, split into calls and real work.","Calls move with a phone call or a WhatsApp. Effort needs your own work. Use H to put a task on hold while you wait, and A to bring it back."],
  blocks:["Tasks","Your clients and businesses, most urgent first. Open one to see every task in it.","Each card is a client or business. Tap it to open, or use Full view for everything. Search finds any task by name, person or code (like T31)."],
  calendar:["Calendar","Hearings, meetings, reminders and due dates, day by day.","Tap a day to see what is on it. The Tasks, Money and Meetings buttons show only that kind; tap again to show everything."],
- pipe:["Knowledge","Weekly goals, the statutory due dates coming up, and your network.","Set three big goals for the week and tick them off. Due dates lists what is coming – tap one to put it on the desk as a task."]};
+ pipe:["Knowledge","Weekly goals, the statutory due dates coming up, and your network.","Set three big goals for the week and tick them off. Due dates lists what is coming – tap one to put it on the desk as a task."],
+ glance:["Glance","Your whole day on one screen: calls, effort, on hold, team and money.","Pick a lens at the top. Tick or open a task right here, or tap a day, area or person to jump to where that work lives."]};
 let tipsOff=new Set();try{tipsOff=new Set(JSON.parse(localStorage.getItem("pd.tips")||"[]"))}catch(e){}
 function pageHead(){
   const p=PAGE[tab];if(!p)return;const blkOpen=tab==="blocks"&&blk;
@@ -979,14 +1076,16 @@ function pageHead(){
 }
 function render(){
   ensureNos();  /* every open task carries its code (T95 / A12), whichever screen it was added from */
-  if(!TABS.includes(tab))tab="today";
+  if(!VIEWS.includes(tab))tab="today";
   document.querySelectorAll("#tabs [data-tab]").forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute("aria-selected",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   {const tb=todayBuckets(),k=tb.first.length+tb.wait.length,ts=toSend();
    const bt=$("#tabs [data-tab=today] .n");if(bt){bt.hidden=!k;bt.textContent=k}
-   const bb=$("#tabs [data-tab=blocks] .n");if(bb){bb.hidden=!ts.total;bb.textContent=ts.total;bb.title=ts.total+" to send or chase"}}
-  for(const v of TABS)$("#v-"+v).hidden=v!==tab;
+   const bb=$("#tabs [data-tab=blocks] .n");if(bb){bb.hidden=!ts.total;bb.textContent=ts.total;bb.title=ts.total+" to send or chase"}
+   const hb=$("#hgb");if(hb){const g=tb.first.length+ts.total;hb.hidden=!g;hb.textContent=g}
+   const hg=$("#hglance");if(hg)hg.setAttribute("aria-pressed",tab==="glance")}
+  for(const v of VIEWS)$("#v-"+v).hidden=v!==tab;
   pageHead();
-  $("#v-"+tab).innerHTML={pipe:vPipe,today:vToday,blocks:vBlocks,me:vMe,calendar:vCal}[tab]();
+  $("#v-"+tab).innerHTML={pipe:vPipe,today:vToday,blocks:vBlocks,me:vMe,calendar:vCal,glance:vGlance}[tab]();
   if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#review")))renderReview();
   renderSel();
 }
@@ -1511,6 +1610,7 @@ document.addEventListener("click",ev=>{
   if(d.rps){sendRp(d.rps);return}
   if(d.rpall){if(!(rpClr&&Date.now()-rpClr<6000)){rpClr=Date.now();render();setTimeout(()=>{if(rpClr){rpClr=0;render()}},6000);return}
     rpClr=0;const xs=RP.slice();RP=[];render();(async()=>{for(const r of xs)await clearReply(r,"ignored",[])})();toast("Cleared "+xs.length+" messages.");return}
+  if(b.id==="hglance"){go(tab==="glance"?"today":"glance");return}
   if(d.tipoff){tipsOff.add(d.tipoff);try{localStorage.setItem("pd.tips",JSON.stringify([...tipsOff]))}catch(e){}pageHead();return}
   if(b.id==="hsearch"){arr=false;blk="";srchOn=true;if(tab!=="blocks")tab="blocks";render();scrollTo(0,0);const g=$("#gs");if(g)g.focus();return}
   if(d.newblock){newBlockSheet(d.newblock);return}
@@ -1570,8 +1670,8 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="qq2"){const p=
 document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="qq2"&&e.key==="Enter"){e.preventDefault();qAdd()}});
 document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="rpcode"&&e.key==="Enter"){e.preventDefault();reopenByCode(e.target.value);e.target.value=""}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.hidden)close()});
-const h=(location.hash||"").slice(1);if(TABS.includes(h))tab=h;
-window.addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(TABS.includes(k)&&k!==tab){tab=k;render();scrollTo(0,0)}});
+const h=(location.hash||"").slice(1);if(VIEWS.includes(h))tab=h;
+window.addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(VIEWS.includes(k)&&k!==tab){tab=k;render();scrollTo(0,0)}});
 render();
 
 let listening=false;
