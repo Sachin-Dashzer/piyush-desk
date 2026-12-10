@@ -1051,14 +1051,63 @@ function vCal(){
    <div class="panel"><div class="phd"><div><h3>Next 7 days</h3><small>${wTk.length} task${wTk.length===1?"":"s"} · ${wE} reminder${wE===1?"":"s"}${wMo.length?" · "+lakh(mSum(wMo))+" money":""}</small></div></div><div class="wk">${wk.join("")}</div></div></div>
   ${past.length?`<details class="more"><summary>Past entries</summary><div class="agenda" style="margin-top:8px">${past.map(evRow).join("")}</div></details>`:""}`;
 }
-/* Setup is where the desk's own rules live: who is on the team and how to reach them, the words
-   every WhatsApp message is built from, and the areas a task can sit in. Read rarely, so it is
-   ordered by how often he comes here: people, wording, areas, then what the desk holds. */
-/* Piyush Desk shows five screens. Each has a plain title, one line on what it is for, and a
+/* Setup is read rarely, so it is ordered by how often he comes here: people, his own number,
+   the words every message is built from, the areas a task can sit in, then what the desk holds.
+   Nothing here is a new store: every row writes straight into config/main through cfgSave. */
+const CADS=[1,2,3,7];
+function stPerson(n){
+  const k=M.filter(m=>open(m)&&m.with===n).length,p=String((CFG.phones||{})[n]||"");
+  const mine=new Set(CFG.people||[]);
+  return `<div class="cup" style="flex-wrap:wrap">
+   <span class="cd2" style="min-width:92px">${esc(n)}</span>
+   <input data-ph="${esc(n)}" value="${esc(p)}" type="tel" inputmode="tel" autocomplete="off" placeholder="WhatsApp number" aria-label="WhatsApp number for ${esc(n)}" style="flex:1 1 160px;width:auto">
+   <span class="cadb"><span>chase every</span>${CADS.map(d=>`<button data-cad="${esc(n)}|${d}" aria-pressed="${cad(n)===d}" aria-label="Chase ${esc(n)} after ${d} quiet day${d>1?"s":""}">${d}d</button>`).join("")}</span>
+   ${k?`<small class="hint">${k} open</small>`:""}
+   ${mine.has(n)?`<button class="ib del" data-delperson="${esc(n)}" aria-label="Remove ${esc(n)} from your team">${IC.x}</button>`:""}</div>`;
+}
+function vSetup(){
+  const ppl=[...new Set([...TEAM,...Object.keys(CFG.phones||{})])].sort((a,b)=>a.localeCompare(b));
+  const noPh=ppl.filter(n=>!phone(n));
+  const team0=`<div class="tsec"><div class="tsh"><span>Your team</span><i>${ppl.length}</i></div>
+   <p class="hint" style="margin:0 2px 8px">A number is what lets a task go out on WhatsApp. “Chase every” is how many quiet days before the desk asks you to remind them.${noPh.length?` <b>${noPh.length>1?noPh.length+" of them have":"One has"} no number yet</b> – nothing can be sent to ${noPh.length>1?"them":"him or her"} until one is in.`:""}</p>
+   ${ppl.map(stPerson).join("")}
+   <div class="cup" style="flex-wrap:wrap;border-top:2px solid var(--line)">
+    <input id="st_newname" placeholder="Name" aria-label="Name of the new team member" style="flex:1 1 130px;width:auto">
+    <input id="st_newph" type="tel" inputmode="tel" placeholder="WhatsApp number" aria-label="WhatsApp number for the new team member" style="flex:1 1 150px;width:auto">
+    <button class="btn sm" id="st_addperson">Add</button></div>
+   <p class="hint" style="margin:8px 2px 2px">Someone with open tasks cannot be removed – hand those over or close them first.</p></div>`;
+
+  const my=`<div class="tsec"><div class="tsh"><span>Your own number</span><i>${CFG.myph?"set":"not set"}</i></div>
+   <p class="hint" style="margin:0 2px 8px">Where your own briefs and wraps are sent on WhatsApp.</p>
+   <div class="cup"><input id="myph" value="${esc(CFG.myph||"")}" type="tel" inputmode="tel" placeholder="Your WhatsApp number" aria-label="Your own WhatsApp number" style="flex:1;width:auto"><button class="btn sm" id="saveMy">Save</button></div></div>`;
+
+  const chg=Object.keys(CFG.tpl||{}).length;
+  const prev=hi("Praveen")+" "+TPL("open")+"\n\n"+fill("ask1",{task:"file the GST return, by "+fmtW(addD(T,2))})+"\n\n"+TPL("sign");
+  const words=`<div class="tsec"><div class="tsh"><span>WhatsApp wording</span><i>${chg?chg+" changed":"default"}</i></div>
+   <p class="hint" style="margin:0 2px 2px">Every task message is built from these six lines. Leave one blank to keep the wording shown in grey. <code>{name}</code> is the person, <code>{task}</code> is the task.</p>
+   ${Object.keys(TPLD).map(k=>`<label class="lbl">${esc(TPLL[k])}<textarea data-tpl="${esc(k)}" rows="2" placeholder="${esc(TPLD[k])}" aria-label="${esc(TPLL[k])}">${esc((CFG.tpl||{})[k]||"")}</textarea></label>`).join("")}
+   <div class="bar" style="margin:12px 0 4px"><button class="btn sm" id="st_savetpl">Save wording</button><button class="btn ghost sm" id="st_tplreset">Back to default</button></div>
+   <details class="more"><summary>What one task reads like now</summary><textarea class="copybox" readonly rows="6" aria-label="Preview of a saved message">${esc(prev)}</textarea><p class="hint">Save first – this shows the wording the desk is using.</p></details></div>`;
+
+  const A=AREAS();
+  const areas=`<div class="tsec"><div class="tsh"><span>Areas</span><i>${A.length}</i></div>
+   <p class="hint" style="margin:0 2px 8px">Every task sits in exactly one of these. An area still holding open tasks cannot be removed.</p>
+   ${A.map(a=>{const k=M.filter(m=>open(m)&&m.area===a).length;
+     return `<div class="cup"><span style="flex:1">${esc(a)}</span><small class="hint">${k?k+" open":"empty"}</small><button class="ib del" data-delarea="${esc(a)}" aria-label="Remove the area ${esc(a)}">${IC.x}</button></div>`}).join("")}
+   <div class="cup" style="border-top:2px solid var(--line)"><input id="st_newarea" placeholder="New area" aria-label="New area" style="flex:1;width:auto"><button class="btn sm" id="st_addarea">Add</button></div></div>`;
+
+  const openN=M.filter(open).length,doneN=M.filter(m=>m.status==="done").length;
+  const holds=`<div class="tsec"><div class="tsh"><span>What the desk holds</span></div>
+   <div class="stats4" style="margin:4px 0 10px"><div><b>${openN}</b><span>open tasks</span></div><div><b>${doneN}</b><span>done</span></div><div><b>${E.length}</b><span>calendar entries</span></div><div><b>${ppl.length}</b><span>people</span></div></div>
+   <p class="hint" style="margin:0 2px 2px">Everything lives in your own database – nothing here is stored on this phone.</p></div>`;
+
+  return team0+my+words+areas+holds;
+}
+/* Piyush Desk shows six screens in the nav. Each has a plain title, one line on what it is for, and a
    one-time tip for a first-time user ("Got it" hides it for good on this device). */
 const TABS=["today","me","blocks","calendar","pipe","dues"];
-/* Glance is a screen too, opened from the Glance button in the top bar rather than the five-tab nav */
-const VIEWS=[...TABS,"glance"];
+/* Glance and Setup are screens too, opened from the top bar rather than the six-tab nav */
+const VIEWS=[...TABS,"glance","setup"];
 const PAGE={
  today:["Today","What needs you now, and what is sitting with your team.","Tap the circle on a task to mark it done. Tap the task itself to update it, change its date or hand it over. The green Add button adds a task or a reminder."],
  me:["Me","Everything that is on you, split into calls and real work.","Calls move with a phone call or a WhatsApp. Effort needs your own work. Use H to put a task on hold while you wait, and A to bring it back."],
@@ -1066,7 +1115,8 @@ const PAGE={
  calendar:["Calendar","Hearings, meetings, reminders and due dates, day by day.","Tap a day to see what is on it. The Tasks, Money and Meetings buttons show only that kind; tap again to show everything."],
  pipe:["Knowledge","Weekly goals, the statutory due dates coming up, and your network.","Set three big goals for the week and tick them off. Due dates lists what is coming – tap one to put it on the desk as a task."],
  dues:["Due dates","Every statutory filing date for the next 120 days, with your own dated tasks mixed in.","Tap + Task on a statutory date to put it on the desk as a task, with its date already set. Check for an extension before you file – this is the standard calendar."],
- glance:["Glance","Your whole day on one screen: calls, effort, on hold, team and money.","Pick a lens at the top. Tick or open a task right here, or tap a day, area or person to jump to where that work lives."]};
+ glance:["Glance","Your whole day on one screen: calls, effort, on hold, team and money.","Pick a lens at the top. Tick or open a task right here, or tap a day, area or person to jump to where that work lives."],
+ setup:["Setup","Who is on your team, the words your messages use, and the areas tasks sit in.","A number against a name is what lets a task go out on WhatsApp. Everything saves as you change it – the wording needs its Save button."]};
 let tipsOff=new Set();try{tipsOff=new Set(JSON.parse(localStorage.getItem("pd.tips")||"[]"))}catch(e){}
 function pageHead(){
   const p=PAGE[tab];if(!p)return;const blkOpen=tab==="blocks"&&blk;
@@ -1082,10 +1132,11 @@ function render(){
    const bt=$("#tabs [data-tab=today] .n");if(bt){bt.hidden=!k;bt.textContent=k}
    const bb=$("#tabs [data-tab=blocks] .n");if(bb){bb.hidden=!ts.total;bb.textContent=ts.total;bb.title=ts.total+" to send or chase"}
    const hb=$("#hgb");if(hb){const g=tb.first.length+ts.total;hb.hidden=!g;hb.textContent=g}
-   const hg=$("#hglance");if(hg)hg.setAttribute("aria-pressed",tab==="glance")}
+   const hg=$("#hglance");if(hg)hg.setAttribute("aria-pressed",tab==="glance");
+   const hs=$("#hsetup");if(hs)hs.setAttribute("aria-pressed",tab==="setup")}
   for(const v of VIEWS)$("#v-"+v).hidden=v!==tab;
   pageHead();
-  $("#v-"+tab).innerHTML={pipe:vPipe,today:vToday,blocks:vBlocks,me:vMe,calendar:vCal,glance:vGlance,dues:vDues}[tab]();
+  $("#v-"+tab).innerHTML={pipe:vPipe,today:vToday,blocks:vBlocks,me:vMe,calendar:vCal,glance:vGlance,dues:vDues,setup:vSetup}[tab]();
   if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#review")))renderReview();
   renderSel();
 }
@@ -1611,6 +1662,7 @@ document.addEventListener("click",ev=>{
   if(d.rpall){if(!(rpClr&&Date.now()-rpClr<6000)){rpClr=Date.now();render();setTimeout(()=>{if(rpClr){rpClr=0;render()}},6000);return}
     rpClr=0;const xs=RP.slice();RP=[];render();(async()=>{for(const r of xs)await clearReply(r,"ignored",[])})();toast("Cleared "+xs.length+" messages.");return}
   if(b.id==="hglance"){go(tab==="glance"?"today":"glance");return}
+  if(b.id==="hsetup"){go(tab==="setup"?"today":"setup");return}
   if(d.tipoff){tipsOff.add(d.tipoff);try{localStorage.setItem("pd.tips",JSON.stringify([...tipsOff]))}catch(e){}pageHead();return}
   if(b.id==="hsearch"){arr=false;blk="";srchOn=true;if(tab!=="blocks")tab="blocks";render();scrollTo(0,0);const g=$("#gs");if(g)g.focus();return}
   if(d.newblock){newBlockSheet(d.newblock);return}

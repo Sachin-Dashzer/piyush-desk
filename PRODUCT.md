@@ -59,8 +59,10 @@ learns a tool — they just get a WhatsApp message from their boss.
 
 ## Capabilities and Constraints
 
-- Screens: Today, Me, Tasks, Calendar, Knowledge – exactly five. Each opens with a plain title, one
-  line on what it is for, and a first-time tip.
+- Screens: Today, Me, Tasks, Calendar, Knowledge, Due dates – exactly six in the nav, plus Glance
+  and Setup from the top bar. Each opens with a plain title, one line on what it is for, and a
+  first-time tip. Setup is read rarely and holds only the desk's own rules – the team and their
+  numbers, the chase cadence, the message wording, the areas – never work.
 - Every task answers two questions: **whose is it** (Piyush's or a team member's) and **what does
   it take** — a *call* (a call, message or coordination moves it) or *effort* (real work:
   reviewing, drafting, filing, deciding, visiting). This is the organising idea of the product.

@@ -10,10 +10,10 @@ Piyush's task desk (Today, Me, Tasks, Calendar, Knowledge) on MongoDB, Express, 
 Built from the Ankit Desk code with the same task, WhatsApp and assistant logic. What changed:
 
 - **Owner is Piyush.** Every "Ankit" in the UI, the WhatsApp assistant, the AI prompts, the morning brief and evening wrap is now "Piyush". Ankit is on the team list as partner (where Piyush used to be). Task codes stay A12 (owner) / T95 (team).
-- **Five screens:** Today, Me, Tasks (was Board), Calendar, Knowledge (was Growth). People, Money, Setup, Glance, All tasks, Messages, Summary and Team screens are gone.
+- **Six screens in the nav:** Today, Me, Tasks (was Board), Calendar, Knowledge (was Growth), Due dates. Glance and Setup are screens too, opened from the top bar. People, Money, All tasks, Messages, Summary and Team screens are gone.
   - Team sending and chasing: Today › With the team, or the client's card on Tasks.
   - Money entries: still added from + Add › Money, shown on the Calendar and the client's card.
-  - Settings that lived in Setup use their defaults: the team list, message wording and reminder cadence. Team numbers are added from the call button on a task (or the task's Contact's mobile field); the owner's number comes from `OWNER_PHONE`.
+  - Setup holds the desk's own rules: the team and their WhatsApp numbers, how many quiet days before each is chased, the six lines every message is built from, the areas a task can sit in, and Piyush's own number. A number can also be added from the call button on a task (or the task's Contact's mobile field); `OWNER_PHONE` is the fallback for the owner's.
 - **New design:** sidebar on desktop, bottom bar on phones, a page title with a one-line explanation and a first-time tip on every screen, Figtree type, green theme. Business context in the AI prompts (areas, clients, team roles) is still Ankit's – edit `server/src/lib/assistant/prompts.js` and the `prompt()` / `suggestHandover()` text in `client/public/legacy/desk.js` for Piyush's own clients.
 - **Separate install:** default database `piyushdesk`, Android package `com.phmgindia.piyushdesk`, host `piyush-desk.vercel.app` in `android/twa-manifest.json` – the live address the APK opens.
 

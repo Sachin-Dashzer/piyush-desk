@@ -60,7 +60,7 @@ function renderAll() {
   E.push({id:"e1",title:"KST hearing",date:T,time:"11:00",type:"Hearing",area:"EPC",where:"Bulandshahr",notes:""});
 
   const threw=[],html={};
-  const views={vToday,vMe,vBlocks,vCal,vPipe,vGlance,vDues};
+  const views={vToday,vMe,vBlocks,vCal,vPipe,vGlance,vDues,vSetup};
   /* Glance: every lens renders */
   const gl={};for(const k of ["calls","efforts","hold","tasks","money"]){glO=k;try{gl[k]=vGlance()}catch(e){threw.push("glance "+k+": "+e.message)}}glO="calls";
   for(const k in views){try{html[k]=views[k]()}catch(e){threw.push(k+": "+e.message)}}
@@ -186,7 +186,7 @@ test("Money still splits by direction", () => {
   assert.equal(R.out, 37000, "to pay out: out:true 25,000 plus the older “Pay ₹12,000” title");
 });
 
-test("Piyush Desk has six nav screens (plus Glance in the top bar), each with a title and a plain explanation", () => {
+test("Piyush Desk has six nav screens (plus Glance and Setup in the top bar), each with a title and a plain explanation", () => {
   assert.equal(JSON.stringify(R.tabs), JSON.stringify(["today", "me", "blocks", "calendar", "pipe", "dues"]));
   const names = R.tabs.map((t) => R.page[t][0]);
   assert.equal(JSON.stringify(names), JSON.stringify(["Today", "Me", "Tasks", "Calendar", "Knowledge", "Due dates"]));
@@ -194,7 +194,28 @@ test("Piyush Desk has six nav screens (plus Glance in the top bar), each with a 
   const body = fs.readFileSync(new URL("../../client/public/legacy/desk-body.html", import.meta.url), "utf8");
   const navTabs = [...body.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.equal(JSON.stringify(navTabs), JSON.stringify(R.tabs), "the navigation lists the six screens in order");
-  for (const gone of ["people", "money", "setup"]) assert.ok(!body.includes('id="v-' + gone + '"'), gone + " screen is back");
+  for (const gone of ["people", "money"]) assert.ok(!body.includes('id="v-' + gone + '"'), gone + " screen is back");
+});
+
+test("Setup opens from the top bar and edits the team, the wording and the areas in place", () => {
+  const body = fs.readFileSync(new URL("../../client/public/legacy/desk-body.html", import.meta.url), "utf8");
+  assert.match(body, /id="hsetup"/, "Setup button is missing from the top bar");
+  assert.match(body, /id="v-setup"/, "Setup section is missing");
+  assert.ok(!body.includes('data-tab="setup"'), "Setup is a top-bar screen, not a seventh nav tab");
+  assert.equal(JSON.stringify(R.page.setup && R.page.setup.length), "3", "Setup needs a title, a line and a tip");
+  const h = R.html.vSetup;
+  // a number against a name is the whole point of the screen: no number, no WhatsApp
+  for (const n of ["Praveen", "Sachin", "Rohit Verma"]) assert.ok(h.includes('data-ph="' + n + '"'), n + " has no number field");
+  assert.match(h, /data-cad="Praveen|2" aria-pressed="true"/, "the chase cadence does not show its current value");
+  // only someone Piyush added himself can be taken off the team again
+  assert.ok(h.includes('data-delperson="Rohit Verma"'), "an added person cannot be removed");
+  assert.ok(!h.includes('data-delperson="Praveen"'), "a built-in name offers a remove that would not stick");
+  // every one of the six message lines is editable, and shows the default it falls back to
+  for (const k of ["greet", "open", "ask1", "askN", "sign", "chase"]) assert.ok(h.includes('data-tpl="' + k + '"'), k + " is not editable");
+  assert.ok(h.includes('id="st_savetpl"') && h.includes('id="st_tplreset"'), "the wording cannot be saved or reset");
+  // areas: every one listed, with the count that blocks its removal
+  for (const a of ["Money", "EPC", "Personal"]) assert.ok(h.includes('data-delarea="' + a + '"'), a + " is missing from the areas");
+  assert.ok(h.includes('id="st_addperson"') && h.includes('id="st_addarea"') && h.includes('id="saveMy"'), "a form button is missing");
 });
 
 test("Glance opens from the top bar, and every lens renders with links only to screens that exist", () => {
